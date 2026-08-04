@@ -1,0 +1,4 @@
+url,domain,risk_level,status
+http://fake-sbi-login.com,sbi-login.com,High,Active
+http://free-lottery.xyz,lottery.xyz,High,Blocked
+http://secure-paytm-update.net,paytm-update.net,Medium,Blocked

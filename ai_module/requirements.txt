@@ -1,0 +1,8 @@
+pandas
+numpy
+scikit-learn
+transformers
+torch
+requests
+mysql-connector-python
+python-dotenv

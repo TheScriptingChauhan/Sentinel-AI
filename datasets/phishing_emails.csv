@@ -1,0 +1,4 @@
+sender_email,receiver_email,subject,message,received_date
+fake@sbi-bank.com,hardik@gmail.com,Account Blocked,"Click here to verify your account",2026-07-25
+security@paytm-support.com,amit@gmail.com,KYC Update,"Update your KYC immediately",2026-07-26
+lottery@winner.com,rahul@gmail.com,Congratulations,"You have won 5 lakh rupees",2026-07-27

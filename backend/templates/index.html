@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel — Cybercrime Investigation Platform</title>
+
+<!-- Fonts & Icons -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+<style>
+  :root {
+    --bg-dark: #070b14;
+    --bg-card: #0f172a;
+    --bg-card-hover: #1e293b;
+    --border-color: rgba(255, 255, 255, 0.08);
+    --accent-blue: #38bdf8;
+    --accent-cyan: #00f2fe;
+    --accent-purple: #8b5cf6;
+    --accent-emerald: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-rose: #f43f5e;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6, .brand-font {
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .navbar-glass {
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .brand-logo {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue), var(--accent-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+    font-size: 1.5rem;
+  }
+
+  .custom-tabs {
+    border-bottom: 1px solid var(--border-color);
+    gap: 8px;
+  }
+  .custom-tabs .nav-link {
+    color: var(--text-secondary);
+    font-weight: 600;
+    padding: 12px 20px;
+    border-radius: 10px 10px 0 0;
+    border: none;
+    background: transparent;
+    transition: all 0.2s ease;
+  }
+  .custom-tabs .nav-link:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .custom-tabs .nav-link.active {
+    color: var(--accent-cyan);
+    background: var(--bg-card);
+    border-bottom: 3px solid var(--accent-cyan);
+  }
+
+  .panel-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .form-control-custom, .form-select-custom {
+    background-color: #0b1120;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .form-control-custom:focus, .form-select-custom:focus {
+    background-color: #0b1120;
+    color: #f8fafc;
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.15);
+  }
+
+  .btn-cyan {
+    background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+    color: #070b14;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    transition: all 0.25s ease;
+  }
+  .btn-cyan:hover {
+    color: #070b14;
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+    transform: translateY(-2px);
+  }
+
+  .badge-open { background-color: rgba(244, 63, 94, 0.2); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.4); }
+  .badge-investigation { background-color: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .badge-closed { background-color: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+  .case-row { transition: background 0.2s ease; }
+  .case-row:hover { background-color: #1e293b !important; }
+
+  .modal-content-custom {
+    background-color: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    border-radius: 16px;
+  }
+
+  .pulse-dot {
+    width: 10px;
+    height: 10px;
+    background-color: var(--accent-emerald);
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- Navigation Header -->
+<nav class="navbar navbar-expand-lg navbar-dark navbar-glass sticky-top px-4 py-3">
+  <div class="container-fluid">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+      <i class="bi bi-shield-lock-fill text-info fs-3"></i>
+      <span class="brand-logo">SENTINEL</span>
+      <span class="text-secondary fs-6 fw-normal ms-2">| Cybercrime Investigation Platform</span>
+    </a>
+    
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-none d-md-flex align-items-center gap-2 small text-secondary me-2">
+        <span class="pulse-dot"></span>
+        <span id="dbStatusBadge" class="badge bg-dark border border-secondary text-info">Checking System...</span>
+      </div>
+      <button class="btn btn-cyan" data-bs-toggle="modal" data-bs-target="#newCaseModal">
+        <i class="bi bi-plus-lg me-1"></i> Register New Case
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid px-4 mt-4 mb-5">
+
+  <!-- Navigation Tabs -->
+  <ul class="nav custom-tabs mb-4" id="mainTab" role="tablist">
+    <li class="nav-item">
+      <button class="nav-link active" id="cases-tab" data-bs-toggle="tab" data-bs-target="#cases-panel" type="button">
+        <i class="bi bi-briefcase me-2"></i>Case Workspace
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="intel-tab" data-bs-toggle="tab" data-bs-target="#intel-panel" type="button">
+        <i class="bi bi-globe me-2"></i>Threat Intel APIs
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="phishing-tab" data-bs-toggle="tab" data-bs-target="#phishing-panel" type="button">
+        <i class="bi bi-cpu me-2"></i>BERT Phishing Tool
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="vault-tab" data-bs-toggle="tab" data-bs-target="#vault-panel" type="button">
+        <i class="bi bi-database me-2"></i>Database Vault
+      </button>
+    </li>
+  </ul>
+
+  <!-- Tab Panels -->
+  <div class="tab-content">
+
+    <!-- 1. CASE WORKSPACE (PRIMARY FUNCTION) -->
+    <div class="tab-pane fade show active" id="cases-panel">
+      <div class="panel-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+          <div>
+            <h4 class="mb-1 text-white"><i class="bi bi-folder-symlink me-2 text-info"></i>Cybercrime Case Directory</h4>
+            <p class="text-secondary small mb-0">Select any case to open file dossier, manage evidence files, run inline AI diagnostics, or generate executive summaries.</p>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
+              <input type="text" id="caseSearchInput" class="form-control-custom" placeholder="Search case name..." onkeyup="filterCases()">
+            </div>
+            <select id="caseStatusFilter" class="form-select-custom" onchange="filterCases()">
+              <option value="ALL">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="Under Investigation">Under Investigation</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Cases Table -->
+        <div class="table-responsive">
+          <table class="table table-dark table-hover border-secondary align-middle">
+            <thead class="text-secondary small text-uppercase">
+              <tr>
+                <th>Case ID</th>
+                <th>Case Name</th>
+                <th>Crime Type</th>
+                <th>Status</th>
+                <th>Date Registered</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="casesTableBody">
+              <tr><td colspan="6" class="text-center text-info py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading investigation cases...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. THREAT INTEL -->
+    <div class="tab-pane fade" id="intel-panel">
+      <div class="panel-card">
+        <h5 class="mb-3 text-info"><i class="bi bi-globe2 me-2"></i>Standalone IP Threat Intelligence Query</h5>
+        <div class="row g-2 mb-4">
+          <div class="col"><input type="text" id="ipInput" class="form-control-custom w-100" placeholder="Enter IP address (e.g. 192.168.1.15)"></div>
+          <div class="col-auto"><button class="btn btn-cyan" onclick="checkIP()"><i class="bi bi-search me-1"></i> Query APIs</button></div>
+        </div>
+        <div id="ipResult" class="row g-3"></div>
+      </div>
+    </div>
+
+    <!-- 3. BERT TOOL -->
+    <div class="tab-pane fade" id="phishing-panel">
+      <div class="panel-card">
+        <h5 class="mb-3 text-info"><i class="bi bi-cpu me-2"></i>Standalone BERT Phishing & URL Classifier</h5>
+        <textarea id="phishingInput" class="form-control-custom w-100 mb-3" rows="3" placeholder="Paste URL or email text..."></textarea>
+        <button class="btn btn-cyan" onclick="checkPhishing()"><i class="bi bi-shield-check me-1"></i> Classify Text</button>
+        <div id="phishingResult" class="mt-4"></div>
+      </div>
+    </div>
+
+    <!-- 4. DATABASE VAULT -->
+    <div class="tab-pane fade" id="vault-panel">
+      <div class="panel-card">
+        <h5 class="mb-3 text-info"><i class="bi bi-database me-2"></i>Raw MySQL Database Tables</h5>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          <button class="btn btn-sm btn-outline-primary" onclick="loadDbTable('cases')">cases</button>
+          <button class="btn btn-sm btn-outline-warning" onclick="loadDbTable('phishing_emails')">phishing_emails</button>
+          <button class="btn btn-sm btn-outline-danger" onclick="loadDbTable('ip_logs')">ip_logs</button>
+          <button class="btn btn-sm btn-outline-info" onclick="loadDbTable('suspicious_urls')">suspicious_urls</button>
+          <button class="btn btn-sm btn-outline-light" onclick="loadDbTable('chat_records')">chat_records</button>
+          <button class="btn btn-sm btn-outline-success" onclick="loadDbTable('evidence')">evidence</button>
+        </div>
+        <div id="vaultTableContainer"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================================================================= -->
+<!-- MODAL: REGISTER NEW CASE -->
+<!-- ================================================================= -->
+<div class="modal fade" id="newCaseModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title text-info"><i class="bi bi-plus-circle me-2"></i>Register New Cybercrime Case</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label text-secondary small">Case Name / Title</label>
+          <input type="text" id="newCaseName" class="form-control-custom w-100" placeholder="e.g. ICICI Phishing Ring Investigation">
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-secondary small">Crime Classification</label>
+          <select id="newCaseType" class="form-select-custom w-100">
+            <option value="Phishing & Banking Fraud">Phishing & Banking Fraud</option>
+            <option value="Malware & Ransomware">Malware & Ransomware</option>
+            <option value="Identity Theft & OTP Fraud">Identity Theft & OTP Fraud</option>
+            <option value="Data Exfiltration">Data Exfiltration</option>
+            <option value="Unlawful Access / Hacking">Unlawful Access / Hacking</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-secondary small">Status</label>
+          <select id="newCaseStatus" class="form-select-custom w-100">
+            <option value="Open">Open</option>
+            <option value="Under Investigation">Under Investigation</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-cyan" onclick="saveNewCase()">Create Case</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================= -->
+<!-- MODAL: FULL CASE DOSSIER & IN-CONTEXT AI WORKSPACE -->
+<!-- ================================================================= -->
+<div class="modal fade" id="caseDossierModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content modal-content-custom">
+      <div class="modal-header border-secondary d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+          <i class="bi bi-folder-symlink-fill text-info fs-3"></i>
+          <div>
+            <h5 class="modal-title text-white mb-0" id="dossierTitle">Case File Dossier</h5>
+            <div class="d-flex align-items-center gap-2 mt-1">
+              <span id="dossierStatusBadge" class="badge"></span>
+              <span id="dossierCrimeType" class="text-secondary small"></span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Header Actions -->
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-purple" style="color:#a78bfa; border-color:#a78bfa;" onclick="runDossierThreatScore()"><i class="bi bi-activity me-1"></i> Calculate Case Threat Score</button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="dossierBody">
+        <div class="text-center py-5"><div class="spinner-border text-info"></div><div class="mt-2">Loading Case File & Evidence...</div></div>
+      </div>
+
+      <div class="modal-footer border-secondary bg-dark justify-content-between">
+        <div class="text-secondary small"><i class="bi bi-shield-check me-1 text-success"></i> Sentinel AI Case Workspace File</div>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close File</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================= -->
+<!-- MODAL: ADD RECORD EVIDENCE (IP OR URL) -->
+<!-- ================================================================= -->
+<div class="modal fade" id="addEvidenceRecordModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title text-info"><i class="bi bi-plus-square me-2"></i>Add Evidence Record to Case</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="recCaseId">
+        <div class="mb-3">
+          <label class="form-label text-secondary small">Record Type</label>
+          <select id="recType" class="form-select-custom w-100" onchange="toggleRecordFields()">
+            <option value="ip_log">IP Access Log</option>
+            <option value="url">Suspicious URL</option>
+          </select>
+        </div>
+
+        <div id="recIpFields">
+          <div class="mb-3">
+            <label class="form-label text-secondary small">IP Address</label>
+            <input type="text" id="recIp" class="form-control-custom w-100" placeholder="e.g. 185.220.101.4">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-secondary small">Country</label>
+            <input type="text" id="recCountry" class="form-control-custom w-100" placeholder="e.g. Russia">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-secondary small">Activity Description</label>
+            <input type="text" id="recActivity" class="form-control-custom w-100" placeholder="e.g. Failed Login / Phishing Attempt">
+          </div>
+        </div>
+
+        <div id="recUrlFields" style="display:none;">
+          <div class="mb-3">
+            <label class="form-label text-secondary small">Suspicious URL</label>
+            <input type="text" id="recUrl" class="form-control-custom w-100" placeholder="http://fake-sbi-login.com">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-secondary small">Domain</label>
+            <input type="text" id="recDomain" class="form-control-custom w-100" placeholder="sbi-login.com">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-secondary small">Risk Level</label>
+            <select id="recRisk" class="form-select-custom w-100">
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-cyan" onclick="saveEvidenceRecord()">Add Record</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+let globalCases = [];
+let currentDossierCaseId = null;
+
+document.addEventListener("DOMContentLoaded", function() {
+  checkDbStatus();
+  loadCases();
+});
+
+async function checkDbStatus() {
+  try {
+    let res = await fetch("/api/db/status");
+    let data = await res.json();
+    let badge = document.getElementById("dbStatusBadge");
+    if (data.connected) {
+      badge.className = "badge bg-success px-3 py-2";
+      badge.innerHTML = '<i class="bi bi-database-check me-1"></i> MySQL Live';
+    } else {
+      badge.className = "badge bg-warning text-dark px-3 py-2";
+      badge.innerHTML = '<i class="bi bi-database-exclamation me-1"></i> Standalone Storage Mode';
+    }
+  } catch (err) {}
+}
+
+async function loadCases() {
+  let tbody = document.getElementById("casesTableBody");
+  tbody.innerHTML = '<tr><td colspan="6" class="text-center text-info py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading investigation cases...</td></tr>';
+
+  try {
+    let resp = await fetch("/api/cases");
+    let data = await resp.json();
+    if (!data.success) throw new Error("Failed to load cases");
+
+    globalCases = data.cases;
+    renderCases(globalCases);
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Error loading cases: ${err.message}</td></tr>`;
+  }
+}
+
+function renderCases(cases) {
+  let tbody = document.getElementById("casesTableBody");
+  if (!cases || cases.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary py-4">No cybercrime cases registered yet. Click "Register New Case" to create one.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = cases.map(c => {
+    let badgeClass = c.status === "Open" ? "badge-open" : c.status === "Under Investigation" ? "badge-investigation" : "badge-closed";
+    return `
+      <tr class="case-row">
+        <td><strong class="text-info">#${c.case_id}</strong></td>
+        <td><div class="fw-bold text-white">${c.case_name}</div></td>
+        <td><span class="text-secondary">${c.crime_type}</span></td>
+        <td><span class="badge ${badgeClass}">${c.status}</span></td>
+        <td><span class="text-secondary small">${c.created_date}</span></td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-cyan me-1" onclick="openCaseDossier(${c.case_id})"><i class="bi bi-folder2-open me-1"></i> Open Case File</button>
+          <button class="btn btn-sm btn-outline-warning me-1" onclick="quickUpdateStatus(${c.case_id}, '${c.status}')"><i class="bi bi-pencil me-1"></i> Status</button>
+          <button class="btn btn-sm btn-outline-danger" onclick="deleteCase(${c.case_id})"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function filterCases() {
+  let query = document.getElementById("caseSearchInput").value.toLowerCase();
+  let status = document.getElementById("caseStatusFilter").value;
+  let filtered = globalCases.filter(c => {
+    let matchesSearch = c.case_name.toLowerCase().includes(query) || c.crime_type.toLowerCase().includes(query);
+    let matchesStatus = status === "ALL" || c.status === status;
+    return matchesSearch && matchesStatus;
+  });
+  renderCases(filtered);
+}
+
+async function saveNewCase() {
+  let name = document.getElementById("newCaseName").value.trim();
+  let type = document.getElementById("newCaseType").value;
+  let status = document.getElementById("newCaseStatus").value;
+  if (!name) return alert("Please enter Case Name");
+
+  try {
+    let resp = await fetch("/api/cases", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ case_name: name, crime_type: type, status: status })
+    });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    bootstrap.Modal.getInstance(document.getElementById("newCaseModal")).hide();
+    document.getElementById("newCaseName").value = "";
+    loadCases();
+  } catch (err) {
+    alert("Error creating case: " + err.message);
+  }
+}
+
+async function quickUpdateStatus(caseId, currentStatus) {
+  let newStatus = prompt(`Update status for Case #${caseId}:\nOptions: Open, Under Investigation, Closed`, currentStatus);
+  if (!newStatus || newStatus === currentStatus) return;
+
+  try {
+    let resp = await fetch(`/api/cases/${caseId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: newStatus })
+    });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+    loadCases();
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+}
+
+async function deleteCase(caseId) {
+  if (!confirm(`Are you sure you want to delete Case #${caseId}?`)) return;
+  try {
+    let resp = await fetch(`/api/cases/${caseId}`, { method: "DELETE" });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+    loadCases();
+  } catch (err) {
+    alert("Error: " + err.message);
+  }
+}
+
+// =================================================================
+// CASE DOSSIER & IN-CONTEXT AI WORKSPACE
+// =================================================================
+async function openCaseDossier(caseId) {
+  currentDossierCaseId = caseId;
+  let modal = new bootstrap.Modal(document.getElementById("caseDossierModal"));
+  let body = document.getElementById("dossierBody");
+  modal.show();
+
+  body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-info"></div><div class="mt-2">Loading Case File Dossier...</div></div>';
+
+  try {
+    let resp = await fetch(`/api/cases/${caseId}`);
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    let c = data.case;
+    document.getElementById("dossierTitle").textContent = `Case #${c.case_id}: ${c.case_name}`;
+    document.getElementById("dossierCrimeType").textContent = `[${c.crime_type}] — Registered: ${c.created_date}`;
+    let badgeClass = c.status === "Open" ? "badge-open" : c.status === "Under Investigation" ? "badge-investigation" : "badge-closed";
+    document.getElementById("dossierStatusBadge").className = `badge ${badgeClass}`;
+    document.getElementById("dossierStatusBadge").textContent = c.status;
+
+    // Build Attached Evidence Files Section
+    let filesHtml = (data.evidence_files || []).map(f => `
+      <tr id="ev-file-${f.evidence_id}">
+        <td><i class="bi bi-file-earmark-code me-2 text-info"></i><strong>${f.file_name}</strong></td>
+        <td><span class="badge bg-secondary">${f.evidence_type}</span></td>
+        <td><small class="text-muted font-monospace">${(f.sha256_hash || '').substring(0, 16)}...</small></td>
+        <td><small class="text-secondary">${f.upload_date}</small></td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-danger" onclick="removeCaseFile(${c.case_id}, ${f.evidence_id})"><i class="bi bi-trash me-1"></i> Remove File</button>
+        </td>
+      </tr>
+    `).join("");
+
+    // Build IP Access Logs with INLINE Threat Intel Trigger
+    let ipRows = (data.ip_logs || []).map(i => `
+      <tr id="ev-ip-${i.log_id}">
+        <td><strong class="text-white">${i.ip_address}</strong></td>
+        <td>${i.country}</td>
+        <td>${i.activity}</td>
+        <td><small class="text-secondary">${i.log_time}</small></td>
+        <td id="ip-intel-slot-${i.log_id}">
+          <button class="btn btn-sm btn-outline-info" onclick="runInlineIpIntel(${i.log_id}, '${i.ip_address}')"><i class="bi bi-globe me-1"></i> Threat Intel</button>
+        </td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="removeEvidenceItem(${c.case_id}, 'ip_log', ${i.log_id})"><i class="bi bi-x-circle fs-5"></i></button>
+        </td>
+      </tr>
+    `).join("");
+
+    // Build Suspicious URLs with INLINE BERT AI Classifier Trigger
+    let urlRows = (data.suspicious_urls || []).map(u => `
+      <tr id="ev-url-${u.url_id}">
+        <td><a href="${u.url}" target="_blank" class="text-info font-monospace">${u.url}</a></td>
+        <td>${u.domain}</td>
+        <td><span class="badge ${u.risk_level==='High'?'badge-open':'badge-investigation'}">${u.risk_level}</span></td>
+        <td id="url-bert-slot-${u.url_id}">
+          <button class="btn btn-sm btn-outline-warning" onclick="runInlineBertUrl(${u.url_id}, '${u.url}')"><i class="bi bi-cpu me-1"></i> Run BERT AI</button>
+        </td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="removeEvidenceItem(${c.case_id}, 'url', ${u.url_id})"><i class="bi bi-x-circle fs-5"></i></button>
+        </td>
+      </tr>
+    `).join("");
+
+    // Build Phishing Emails
+    let emailRows = (data.phishing_emails || []).map(e => `
+      <tr id="ev-email-${e.email_id}">
+        <td>${e.sender_email}</td>
+        <td><strong>${e.subject}</strong></td>
+        <td>"${e.message}"</td>
+        <td id="email-bert-slot-${e.email_id}">
+          <button class="btn btn-sm btn-outline-warning" onclick="runInlineBertEmail(${e.email_id}, '${e.subject} ${e.message}')"><i class="bi bi-cpu me-1"></i> Run BERT AI</button>
+        </td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="removeEvidenceItem(${c.case_id}, 'email', ${e.email_id})"><i class="bi bi-x-circle fs-5"></i></button>
+        </td>
+      </tr>
+    `).join("");
+
+    // Summary Section at Case File Bottom
+    let summaryContent = data.summary 
+      ? `<div class="p-3 border rounded border-info bg-dark"><p class="text-white mb-0">"${data.summary.summary}"</p></div>`
+      : `<div class="text-secondary small">No summary generated for this case yet. Click 'Summarize Case File' below.</div>`;
+
+    body.innerHTML = `
+      <!-- Inline Case Threat Score Banner Slot -->
+      <div id="dossierThreatScoreSlot" class="mb-3"></div>
+
+      <!-- 1. ATTACHED EVIDENCE FILES (Upload & Remove Files Feature) -->
+      <div class="card p-3 mb-4 border-secondary bg-dark">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h6 class="text-info mb-0"><i class="bi bi-paperclip me-2"></i>Attached Evidence Files & File Artifacts (${(data.evidence_files || []).length})</h6>
+          <form id="uploadFileForm" class="d-flex align-items-center gap-2" onsubmit="uploadCaseFile(event, ${c.case_id})">
+            <input type="file" id="caseFileInput" class="form-control form-control-sm form-control-custom" required>
+            <select id="caseFileType" class="form-select form-select-sm form-select-custom">
+              <option value="Document / Log Dump">Log Dump</option>
+              <option value="Email Dump">Email Dump</option>
+              <option value="Packet Capture">PCAP</option>
+              <option value="Screenshot / Image">Image</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-cyan"><i class="bi bi-upload me-1"></i> Upload File</button>
+          </form>
+        </div>
+
+        ${filesHtml ? `
+          <div class="table-responsive">
+            <table class="table table-dark table-sm border-secondary align-middle">
+              <thead class="text-secondary small text-uppercase"><tr><th>File Name</th><th>Category</th><th>SHA256 Hash</th><th>Upload Date</th><th class="text-end">Action</th></tr></thead>
+              <tbody>${filesHtml}</tbody>
+            </table>
+          </div>
+        ` : '<div class="text-secondary small py-2">No evidence files uploaded to this case yet. Use the upload bar above to attach files.</div>'}
+      </div>
+
+      <!-- 2. EVIDENCE DATA SECTIONS WITH IN-CONTEXT AI -->
+      <div class="row g-3 mb-4">
+        <!-- IP Logs -->
+        <div class="col-12">
+          <div class="card p-3 border-secondary bg-dark">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h6 class="text-info mb-0"><i class="bi bi-geo-alt me-2"></i>IP Access Logs & Inline Threat Intelligence (${(data.ip_logs || []).length})</h6>
+              <button class="btn btn-sm btn-outline-secondary" onclick="openAddRecordModal(${c.case_id}, 'ip_log')"><i class="bi bi-plus-lg me-1"></i> Add IP Log</button>
+            </div>
+            ${ipRows ? `
+              <div class="table-responsive">
+                <table class="table table-dark table-sm border-secondary align-middle">
+                  <thead class="text-secondary small text-uppercase"><tr><th>IP Address</th><th>Country</th><th>Activity</th><th>Time</th><th>Inline Threat Intel</th><th class="text-end">Remove</th></tr></thead>
+                  <tbody>${ipRows}</tbody>
+                </table>
+              </div>
+            ` : '<div class="text-secondary small">No IP access logs attached.</div>'}
+          </div>
+        </div>
+
+        <!-- Suspicious URLs -->
+        <div class="col-12">
+          <div class="card p-3 border-secondary bg-dark">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h6 class="text-warning mb-0"><i class="bi bi-link-45deg me-2"></i>Suspicious URLs & Inline BERT AI Classifier (${(data.suspicious_urls || []).length})</h6>
+              <button class="btn btn-sm btn-outline-secondary" onclick="openAddRecordModal(${c.case_id}, 'url')"><i class="bi bi-plus-lg me-1"></i> Add URL</button>
+            </div>
+            ${urlRows ? `
+              <div class="table-responsive">
+                <table class="table table-dark table-sm border-secondary align-middle">
+                  <thead class="text-secondary small text-uppercase"><tr><th>URL</th><th>Domain</th><th>Risk</th><th>Inline BERT AI</th><th class="text-end">Remove</th></tr></thead>
+                  <tbody>${urlRows}</tbody>
+                </table>
+              </div>
+            ` : '<div class="text-secondary small">No suspicious URLs attached.</div>'}
+          </div>
+        </div>
+
+        <!-- Phishing Emails -->
+        <div class="col-12">
+          <div class="card p-3 border-secondary bg-dark">
+            <h6 class="text-danger mb-3"><i class="bi bi-envelope me-2"></i>Captured Phishing Emails (${(data.phishing_emails || []).length})</h6>
+            ${emailRows ? `
+              <div class="table-responsive">
+                <table class="table table-dark table-sm border-secondary align-middle">
+                  <thead class="text-secondary small text-uppercase"><tr><th>Sender</th><th>Subject</th><th>Content Message</th><th>Inline BERT AI</th><th class="text-end">Remove</th></tr></thead>
+                  <tbody>${emailRows}</tbody>
+                </table>
+              </div>
+            ` : '<div class="text-secondary small">No phishing emails captured.</div>'}
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. CASE SUMMARIZER AT CASE FILE BOTTOM -->
+      <div class="card p-3 border-info bg-dark mt-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div>
+            <h6 class="text-info mb-1"><i class="bi bi-robot me-2"></i>Executive Case Summary (Ollama LLM)</h6>
+            <p class="text-secondary small mb-0">Generate a neutral, structured summary of all evidence in this case file.</p>
+          </div>
+          <button class="btn btn-cyan" onclick="summarizeCaseFileBottom(${c.case_id})"><i class="bi bi-magic me-1"></i> Summarize Case File</button>
+        </div>
+
+        <div id="dossierSummarySlot">${summaryContent}</div>
+      </div>
+    `;
+  } catch (err) {
+    body.innerHTML = `<div class="alert alert-danger">Error loading dossier: ${err.message}</div>`;
+  }
+}
+
+// --- FILE UPLOAD & REMOVAL HANDLERS ---
+async function uploadCaseFile(event, caseId) {
+  event.preventDefault();
+  let fileInput = document.getElementById("caseFileInput");
+  let typeInput = document.getElementById("caseFileType");
+  if (!fileInput.files[0]) return alert("Please select a file to upload");
+
+  let formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+  formData.append("evidence_type", typeInput.value);
+
+  try {
+    let resp = await fetch(`/api/cases/${caseId}/files`, { method: "POST", body: formData });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    openCaseDossier(caseId);
+  } catch (err) {
+    alert("Error uploading file: " + err.message);
+  }
+}
+
+async function removeCaseFile(caseId, evidenceId) {
+  if (!confirm("Are you sure you want to remove this evidence file from the case?")) return;
+  try {
+    let resp = await fetch(`/api/cases/${caseId}/files/${evidenceId}`, { method: "DELETE" });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+    openCaseDossier(caseId);
+  } catch (err) {
+    alert("Error removing file: " + err.message);
+  }
+}
+
+async function removeEvidenceItem(caseId, evType, itemId) {
+  if (!confirm("Remove this evidence item from the case file?")) return;
+  try {
+    let resp = await fetch(`/api/cases/${caseId}/evidence/item/${evType}/${itemId}`, { method: "DELETE" });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+    openCaseDossier(caseId);
+  } catch (err) {
+    alert("Error removing item: " + err.message);
+  }
+}
+
+// --- IN-CONTEXT AI INLINE DIAGNOSTICS ---
+async function runInlineIpIntel(logId, ipAddress) {
+  let slot = document.getElementById(`ip-intel-slot-${logId}`);
+  slot.innerHTML = '<div class="spinner-border spinner-border-sm text-info"></div> Querying APIs...';
+
+  try {
+    let resp = await fetch("/ip/" + encodeURIComponent(ipAddress));
+    let data = await resp.json();
+
+    let vtRep = data.VirusTotal.Reputation;
+    let vtMal = data.VirusTotal.Malicious;
+    let abuseScore = data.AbuseIPDB["Abuse Score"];
+
+    slot.innerHTML = `
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge ${vtMal > 0 ? 'bg-danger' : 'bg-success'}">VT: ${vtMal} Malicious</span>
+        <span class="badge ${abuseScore > 20 ? 'bg-warning text-dark' : 'bg-secondary'}">AbuseIPDB: ${abuseScore}%</span>
+      </div>
+    `;
+  } catch (err) {
+    slot.innerHTML = `<span class="badge bg-danger">API Error</span>`;
+  }
+}
+
+async function runInlineBertUrl(urlId, urlText) {
+  let slot = document.getElementById(`url-bert-slot-${urlId}`);
+  slot.innerHTML = '<div class="spinner-border spinner-border-sm text-warning"></div> BERT...';
+
+  try {
+    let resp = await fetch("/api/ai/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: urlText })
+    });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    let res = data.result;
+    let isPhish = res.label.toLowerCase().includes("phish");
+    slot.innerHTML = `<span class="badge ${isPhish ? 'bg-danger' : 'bg-success'}">${res.label.toUpperCase()} (${(res.confidence * 100).toFixed(1)}%)</span>`;
+  } catch (err) {
+    slot.innerHTML = `<span class="badge bg-danger">Model Error</span>`;
+  }
+}
+
+async function runInlineBertEmail(emailId, text) {
+  let slot = document.getElementById(`email-bert-slot-${emailId}`);
+  slot.innerHTML = '<div class="spinner-border spinner-border-sm text-warning"></div> BERT...';
+
+  try {
+    let resp = await fetch("/api/ai/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text })
+    });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    let res = data.result;
+    let isPhish = res.label.toLowerCase().includes("phish");
+    slot.innerHTML = `<span class="badge ${isPhish ? 'bg-danger' : 'bg-success'}">${res.label.toUpperCase()} (${(res.confidence * 100).toFixed(1)}%)</span>`;
+  } catch (err) {
+    slot.innerHTML = `<span class="badge bg-danger">Model Error</span>`;
+  }
+}
+
+async function runDossierThreatScore() {
+  if (!currentDossierCaseId) return;
+  let slot = document.getElementById("dossierThreatScoreSlot");
+  slot.innerHTML = '<div class="alert alert-info py-2 mb-3"><div class="spinner-border spinner-border-sm me-2"></div> Running IsolationForest threat predictor on case activity logs...</div>';
+
+  try {
+    let resp = await fetch("/api/ai/threat-score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ case_id: currentDossierCaseId })
+    });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    let res = data.result[0];
+    let levelClass = res.threat_level === "High" ? "bg-danger" : res.threat_level === "Medium" ? "bg-warning text-dark" : "bg-success";
+
+    slot.innerHTML = `
+      <div class="alert alert-dark border-secondary d-flex align-items-center justify-content-between py-2 mb-3" style="background:#0b1120;">
+        <div class="d-flex align-items-center gap-3">
+          <i class="bi bi-activity text-info fs-4"></i>
+          <div>
+            <div class="small text-secondary">IsolationForest Threat Score</div>
+            <strong class="text-white fs-5">${res.threat_score} / 100</strong>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge ${levelClass} px-3 py-2">${res.threat_level.toUpperCase()} THREAT LEVEL</span>
+          ${res.is_anomaly ? '<span class="badge bg-danger">ANOMALOUS ACTIVITY</span>' : '<span class="badge bg-secondary">Normal Pattern</span>'}
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    slot.innerHTML = `<div class="alert alert-danger py-2 mb-3">Error running threat score: ${err.message}</div>`;
+  }
+}
+
+async function summarizeCaseFileBottom(caseId) {
+  let slot = document.getElementById("dossierSummarySlot");
+  slot.innerHTML = '<div class="text-info py-3"><div class="spinner-border spinner-border-sm me-2"></div> Compiling case evidence & running Ollama Qwen model...</div>';
+
+  try {
+    let resp = await fetch(`/api/cases/${caseId}/summarize`, { method: "POST" });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    slot.innerHTML = `
+      <div class="p-3 border rounded border-info bg-dark">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="badge bg-info text-dark">Executive Summary Generated</span>
+          <small class="text-secondary">Ollama Qwen2.5</small>
+        </div>
+        <p class="text-white mb-0 lead fs-6" style="line-height: 1.6;">"${data.summary}"</p>
+      </div>
+    `;
+  } catch (err) {
+    slot.innerHTML = `<div class="alert alert-danger">Error: ${err.message}</div>`;
+  }
+}
+
+function openAddRecordModal(caseId, recType) {
+  document.getElementById("recCaseId").value = caseId;
+  document.getElementById("recType").value = recType;
+  toggleRecordFields();
+  new bootstrap.Modal(document.getElementById("addEvidenceRecordModal")).show();
+}
+
+function toggleRecordFields() {
+  let type = document.getElementById("recType").value;
+  document.getElementById("recIpFields").style.display = type === "ip_log" ? "block" : "none";
+  document.getElementById("recUrlFields").style.display = type === "url" ? "block" : "none";
+}
+
+async function saveEvidenceRecord() {
+  let caseId = document.getElementById("recCaseId").value;
+  let type = document.getElementById("recType").value;
+  let payload = { evidence_type: type };
+
+  if (type === "ip_log") {
+    payload.ip_address = document.getElementById("recIp").value.trim();
+    payload.country = document.getElementById("recCountry").value.trim();
+    payload.activity = document.getElementById("recActivity").value.trim();
+    if (!payload.ip_address) return alert("Please enter IP");
+  } else if (type === "url") {
+    payload.url = document.getElementById("recUrl").value.trim();
+    payload.domain = document.getElementById("recDomain").value.trim();
+    payload.risk_level = document.getElementById("recRisk").value;
+    if (!payload.url) return alert("Please enter URL");
+  }
+
+  try {
+    let resp = await fetch(`/api/cases/${caseId}/evidence`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    bootstrap.Modal.getInstance(document.getElementById("addEvidenceRecordModal")).hide();
+    openCaseDossier(caseId);
+  } catch (err) {
+    alert("Error adding record: " + err.message);
+  }
+}
+
+// Standalone functions
+async function checkIP() {
+  let ip = document.getElementById("ipInput").value.trim();
+  if (!ip) return alert("Please enter IP");
+  let res = document.getElementById("ipResult");
+  res.innerHTML = '<div class="col-12 text-center text-info py-4"><div class="spinner-border"></div> Querying APIs...</div>';
+  try {
+    let r = await fetch("/ip/" + encodeURIComponent(ip));
+    let d = await r.json();
+    res.innerHTML = `
+      <div class="col-md-4"><div class="card p-3 border-success"><h6>VirusTotal</h6><p>Malicious: ${d.VirusTotal.Malicious}</p></div></div>
+      <div class="col-md-4"><div class="card p-3 border-warning"><h6>AbuseIPDB</h6><p>Abuse Score: ${d.AbuseIPDB["Abuse Score"]}%</p></div></div>
+      <div class="col-md-4"><div class="card p-3 border-info"><h6>Shodan</h6><p>Org: ${d.Shodan.Organization}</p></div></div>
+    `;
+  } catch (err) { res.innerHTML = `<div class="alert alert-danger">Error: ${err}</div>`; }
+}
+
+async function checkPhishing() {
+  let text = document.getElementById("phishingInput").value.trim();
+  if (!text) return alert("Please enter text");
+  let res = document.getElementById("phishingResult");
+  res.innerHTML = '<div class="text-info"><div class="spinner-border spinner-border-sm me-2"></div> Running BERT...</div>';
+  try {
+    let r = await fetch("/api/ai/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) });
+    let d = await r.json();
+    if (!d.success) throw new Error(d.error);
+    res.innerHTML = `<div class="alert alert-dark"><h5>Label: <span class="badge ${d.result.label.includes('phish')?'badge-open':'badge-closed'}">${d.result.label.toUpperCase()}</span></h5><p>Confidence: ${(d.result.confidence*100).toFixed(1)}%</p></div>`;
+  } catch (err) { res.innerHTML = `<div class="alert alert-danger">Error: ${err.message}</div>`; }
+}
+
+async function loadDbTable(tbl) {
+  let container = document.getElementById("vaultTableContainer");
+  container.innerHTML = '<div class="text-info py-3"><div class="spinner-border spinner-border-sm me-2"></div> Fetching table ' + tbl + '...</div>';
+  try {
+    let r = await fetch("/api/db/vault/" + tbl);
+    let d = await r.json();
+    if (!d.rows || d.rows.length === 0) { container.innerHTML = `<div class="alert alert-info">Table ${tbl} is empty.</div>`; return; }
+    let headers = Object.keys(d.rows[0]);
+    let cols = headers.map(h => `<th>${h}</th>`).join("");
+    let rows = d.rows.map(row => `<tr>${headers.map(h => `<td>${row[h]}</td>`).join("")}</tr>`).join("");
+    container.innerHTML = `<table class="table table-dark border-secondary"><thead><tr>${cols}</tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (err) { container.innerHTML = `<div class="alert alert-danger">Error: ${err.message}</div>`; }
+}
+</script>
+</body>
+</html>
