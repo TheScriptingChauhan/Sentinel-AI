@@ -2,8 +2,9 @@ import sys
 import os
 import hashlib
 from pathlib import Path
+from functools import wraps
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
 
@@ -19,19 +20,73 @@ from threat_intelligence.abuseipdb import check_ip as abuse_check
 from threat_intelligence.shodan import check_ip as shodan_check
 
 app = Flask(__name__)
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "sentinel-cybercrime-investigation-secret-key-2026")
 
 # File Upload Configuration
 UPLOAD_FOLDER = os.path.join(project_root, "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
+# Organization User Hierarchy & Permissions Matrix
+USERS_DB = {
+    "hardik": {
+        "password": "password123",
+        "name": "Chief Hardik",
+        "role": "Head of Cybercrime Unit",
+        "is_head": True,
+        "badge_id": "INV-HEAD-01",
+        "permissions": {
+            "can_create_case": True,
+            "can_assign_case": True,
+            "can_delete_case": True,
+            "can_manage_team": True,
+            "can_edit_all_cases": True,
+            "can_upload_evidence": True,
+            "can_run_ai_tools": True
+        }
+    },
+    "amit": {
+        "password": "password123",
+        "name": "Detective Amit",
+        "role": "Senior Cyber Investigator",
+        "is_head": False,
+        "badge_id": "INV-1092",
+        "permissions": {
+            "can_create_case": True,
+            "can_assign_case": False,  # Restricted to Head of Unit
+            "can_delete_case": False,  # Restricted to Head of Unit
+            "can_manage_team": False,  # Restricted to Head of Unit
+            "can_edit_all_cases": False, # Can edit assigned cases
+            "can_upload_evidence": True,
+            "can_run_ai_tools": True
+        }
+    },
+    "rahul": {
+        "password": "password123",
+        "name": "Analyst Rahul",
+        "role": "Forensics Specialist",
+        "is_head": False,
+        "badge_id": "INV-2045",
+        "permissions": {
+            "can_create_case": False,
+            "can_assign_case": False,
+            "can_delete_case": False,
+            "can_manage_team": False,
+            "can_edit_all_cases": False,
+            "can_upload_evidence": True,
+            "can_run_ai_tools": True
+        }
+    }
+}
+
 # In-memory storage fallback for local demo when MySQL is not connected
 _demo_cases = [
     {
         "case_id": 1,
-        "case_name": "Fake SBI Phishing",
+        "case_name": "Fake SBI Phishing Ring",
         "crime_type": "Phishing & Banking Fraud",
         "status": "Open",
+        "assigned_to": "Detective Amit",
         "created_date": "2026-07-31"
     },
     {
@@ -39,19 +94,18 @@ _demo_cases = [
         "case_name": "Ransomware Exfiltration Incident",
         "crime_type": "Malware & Ransomware",
         "status": "Under Investigation",
+        "assigned_to": "Analyst Rahul",
         "created_date": "2026-08-01"
     }
 ]
 
 _demo_ip_logs = [
     {"log_id": 1, "case_id": 1, "ip_address": "192.168.1.15", "country": "India", "activity": "Failed Login", "log_time": "2026-07-25 10:30:00"},
-    {"log_id": 2, "case_id": 1, "ip_address": "103.45.67.89", "country": "USA", "activity": "Phishing Attempt", "log_time": "2026-07-26 09:15:00"},
-    {"log_id": 3, "case_id": 1, "ip_address": "185.45.22.100", "country": "Russia", "activity": "Failed Login", "log_time": "2026-07-27 23:40:00"}
+    {"log_id": 2, "case_id": 1, "ip_address": "103.45.67.89", "country": "USA", "activity": "Phishing Attempt", "log_time": "2026-07-26 09:15:00"}
 ]
 
 _demo_urls = [
-    {"url_id": 1, "case_id": 1, "url": "http://fake-sbi-login.com", "domain": "sbi-login.com", "risk_level": "High", "status": "Active"},
-    {"url_id": 2, "case_id": 1, "url": "http://free-lottery.xyz", "domain": "lottery.xyz", "risk_level": "High", "status": "Blocked"}
+    {"url_id": 1, "case_id": 1, "url": "http://fake-sbi-login.com", "domain": "sbi-login.com", "risk_level": "High", "status": "Active"}
 ]
 
 _demo_emails = [
@@ -63,7 +117,7 @@ _demo_chats = [
 ]
 
 _demo_evidence_files = [
-    {"evidence_id": 1, "case_id": 1, "evidence_type": "Log File", "file_name": "network_dump.pcap", "sha256_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "upload_date": "2026-07-31 14:20:00"}
+    {"evidence_id": 1, "case_id": 1, "evidence_type": "Log Dump", "file_name": "network_dump.pcap", "sha256_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "upload_date": "2026-07-31 14:20:00"}
 ]
 
 _demo_summaries = {}
@@ -109,6 +163,87 @@ def get_db_connection():
 
 
 # -------------------------------------------------------------------
+# AUTHENTICATION & ROLE DECORATORS
+# -------------------------------------------------------------------
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get("user"):
+            return jsonify({"success": False, "error": "Unauthorized. Please log in first."}), 401
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def head_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user = session.get("user")
+        if not user or not user.get("is_head"):
+            return jsonify({"success": False, "error": "Permission denied. Restricted to Head of Cybercrime Unit (Chief Hardik)."}), 403
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+# -------------------------------------------------------------------
+# USER AUTHENTICATION & PERMISSIONS API ROUTES
+# -------------------------------------------------------------------
+@app.route("/api/auth/login", methods=["POST"])
+def login():
+    data = request.get_json(force=True) or {}
+    username = data.get("username", "").strip().lower()
+    password = data.get("password", "").strip()
+
+    if not username or not password:
+        return jsonify({"success": False, "error": "Username and password required"}), 400
+
+    user_info = USERS_DB.get(username)
+    if not user_info or user_info["password"] != password:
+        return jsonify({"success": False, "error": "Invalid credentials. Please check username and password."}), 401
+
+    session["user"] = {
+        "username": username,
+        "name": user_info["name"],
+        "role": user_info["role"],
+        "is_head": user_info["is_head"],
+        "badge_id": user_info["badge_id"],
+        "permissions": user_info["permissions"]
+    }
+
+    return jsonify({"success": True, "user": session["user"]})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def logout():
+    session.pop("user", None)
+    return jsonify({"success": True, "message": "Logged out successfully"})
+
+
+@app.route("/api/auth/me", methods=["GET"])
+def current_user():
+    user = session.get("user")
+    if user:
+        return jsonify({"authenticated": True, "user": user})
+    return jsonify({"authenticated": False})
+
+
+@app.route("/api/team/investigators", methods=["GET"])
+@login_required
+def get_investigators():
+    team = [
+        {
+            "username": k,
+            "name": v["name"],
+            "role": v["role"],
+            "is_head": v["is_head"],
+            "badge_id": v["badge_id"],
+            "permissions": v["permissions"]
+        }
+        for k, v in USERS_DB.items()
+    ]
+    return jsonify({"success": True, "investigators": team})
+
+
+# -------------------------------------------------------------------
 # WEB UI & SYSTEM STATUS
 # -------------------------------------------------------------------
 @app.route("/")
@@ -145,9 +280,62 @@ def db_status():
 
 
 # -------------------------------------------------------------------
-# CASE MANAGEMENT CRUD API ENDPOINTS
+# DATABASE VAULT: READ-ONLY TABLE EXPLORER (Login Required)
+# -------------------------------------------------------------------
+VAULT_TABLES = {
+    "cases",
+    "ip_logs",
+    "suspicious_urls",
+    "phishing_emails",
+    "chat_records",
+    "evidence",
+    "case_summaries",
+    "predictions",
+}
+
+_DEMO_VAULT_MAP = {
+    "cases": _demo_cases,
+    "ip_logs": _demo_ip_logs,
+    "suspicious_urls": _demo_urls,
+    "phishing_emails": _demo_emails,
+    "chat_records": _demo_chats,
+    "evidence": _demo_evidence_files,
+}
+
+
+@app.route("/api/db/vault/<string:table>", methods=["GET"])
+@login_required
+def db_vault_table(table):
+    if table not in VAULT_TABLES:
+        return jsonify({"success": False, "error": f"Unknown table '{table}'. Allowed tables: {', '.join(sorted(VAULT_TABLES))}"}), 400
+
+    conn = get_db_connection()
+    if conn:
+        try:
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute(f"SELECT * FROM {table}")
+            rows = cursor.fetchall()
+            cursor.close()
+            conn.close()
+            return jsonify({"success": True, "rows": rows, "table": table, "source": "mysql"})
+        except Exception as e:
+            return jsonify({"success": False, "error": f"Failed to read table '{table}': {e}"}), 500
+
+    if table == "case_summaries":
+        rows = [
+            {"case_id": k, "summary": v["summary"], "generated_at": v.get("generated_at")}
+            for k, v in _demo_summaries.items()
+        ]
+    else:
+        rows = _DEMO_VAULT_MAP.get(table, [])
+    return jsonify({"success": True, "rows": rows, "table": table, "source": "demo"})
+
+
+# -------------------------------------------------------------------
+# SECURED CASE MANAGEMENT CRUD API ENDPOINTS WITH ROLE PERMISSIONS
 # -------------------------------------------------------------------
 @app.route("/api/cases", methods=["GET"])
+@login_required
 def get_all_cases():
     conn = get_db_connection()
     if conn:
@@ -165,11 +353,20 @@ def get_all_cases():
 
 
 @app.route("/api/cases", methods=["POST"])
+@login_required
 def create_case():
+    user = session.get("user")
     data = request.get_json(force=True) or {}
     case_name = data.get("case_name", "").strip()
     crime_type = data.get("crime_type", "General Fraud").strip()
     status = data.get("status", "Open").strip()
+
+    # If Head of Unit, allow assigning to anyone. If Investigator, default assignment to self.
+    if user.get("is_head"):
+        assigned_to = data.get("assigned_to", user["name"]).strip()
+    else:
+        assigned_to = user["name"]
+
     created_date = data.get("created_date", datetime.now().strftime("%Y-%m-%d"))
 
     if not case_name:
@@ -190,14 +387,21 @@ def create_case():
             return jsonify({"error": f"Failed to insert case: {e}"}), 500
 
     new_id = max([c["case_id"] for c in _demo_cases], default=0) + 1
-    new_case = {"case_id": new_id, "case_name": case_name, "crime_type": crime_type, "status": status, "created_date": created_date}
+    new_case = {
+        "case_id": new_id,
+        "case_name": case_name,
+        "crime_type": crime_type,
+        "status": status,
+        "assigned_to": assigned_to,
+        "created_date": created_date
+    }
     _demo_cases.insert(0, new_case)
-    return jsonify({"success": True, "message": "Case created successfully", "case": new_case})
+    return jsonify({"success": True, "message": "Case registered and assigned successfully", "case": new_case})
 
 
 @app.route("/api/cases/<int:case_id>", methods=["GET"])
+@login_required
 def get_case_details(case_id):
-    """Fetch full case dossier including IP logs, URLs, emails, chats, uploaded files, and summary."""
     conn = get_db_connection()
     if conn:
         try:
@@ -268,11 +472,18 @@ def get_case_details(case_id):
 
 
 @app.route("/api/cases/<int:case_id>", methods=["PUT"])
+@login_required
 def update_case(case_id):
+    user = session.get("user")
     data = request.get_json(force=True) or {}
     case_name = data.get("case_name")
     crime_type = data.get("crime_type")
     status = data.get("status")
+    assigned_to = data.get("assigned_to")
+
+    # Only Head of Unit can reassign cases
+    if assigned_to and not user.get("is_head"):
+        return jsonify({"error": "Only the Head of Unit (Hardik) can reassign case ownership."}), 403
 
     conn = get_db_connection()
     if conn:
@@ -294,11 +505,14 @@ def update_case(case_id):
     if case_name: case_info["case_name"] = case_name
     if crime_type: case_info["crime_type"] = crime_type
     if status: case_info["status"] = status
+    if assigned_to and user.get("is_head"): case_info["assigned_to"] = assigned_to
     return jsonify({"success": True, "message": "Case updated successfully", "case": case_info})
 
 
 @app.route("/api/cases/<int:case_id>", methods=["DELETE"])
+@head_required
 def delete_case(case_id):
+    """Deleting a case is restricted exclusively to the Head of Unit (Hardik)."""
     conn = get_db_connection()
     if conn:
         try:
@@ -320,11 +534,11 @@ def delete_case(case_id):
 
 
 # -------------------------------------------------------------------
-# FILE ATTACHMENT & REMOVAL API ENDPOINTS
+# FILE ATTACHMENT & REMOVAL API ENDPOINTS (Login Required)
 # -------------------------------------------------------------------
 @app.route("/api/cases/<int:case_id>/files", methods=["POST"])
+@login_required
 def upload_case_file(case_id):
-    """Upload an evidence file to a specific case."""
     if "file" not in request.files:
         return jsonify({"error": "No file uploaded"}), 400
 
@@ -332,7 +546,7 @@ def upload_case_file(case_id):
     if not file or file.filename == "":
         return jsonify({"error": "No selected file"}), 400
 
-    evidence_type = request.form.get("evidence_type", "Document / Log Dump")
+    evidence_type = request.form.get("evidence_type", "Other").strip()
     filename = secure_filename(file.filename)
     case_upload_dir = os.path.join(app.config["UPLOAD_FOLDER"], f"case_{case_id}")
     os.makedirs(case_upload_dir, exist_ok=True)
@@ -340,7 +554,6 @@ def upload_case_file(case_id):
     filepath = os.path.join(case_upload_dir, filename)
     file.save(filepath)
 
-    # SHA256 Hash for evidence verification
     sha256 = hashlib.sha256()
     with open(filepath, "rb") as f:
         for chunk in iter(lambda: f.read(4096), b""):
@@ -362,7 +575,6 @@ def upload_case_file(case_id):
         except Exception as e:
             return jsonify({"error": f"Database record error: {e}"}), 500
 
-    # Demo fallback
     new_ev = {
         "evidence_id": len(_demo_evidence_files) + 1,
         "case_id": case_id,
@@ -372,12 +584,12 @@ def upload_case_file(case_id):
         "upload_date": upload_date
     }
     _demo_evidence_files.append(new_ev)
-    return jsonify({"success": True, "message": "File uploaded successfully (Demo Storage)", "evidence": new_ev})
+    return jsonify({"success": True, "message": "File uploaded successfully", "evidence": new_ev})
 
 
 @app.route("/api/cases/<int:case_id>/files/<int:evidence_id>", methods=["DELETE"])
+@login_required
 def remove_case_file(case_id, evidence_id):
-    """Delete / Remove an evidence file from a case."""
     conn = get_db_connection()
     if conn:
         try:
@@ -398,12 +610,12 @@ def remove_case_file(case_id, evidence_id):
 
     global _demo_evidence_files
     _demo_evidence_files = [f for f in _demo_evidence_files if not (f["evidence_id"] == evidence_id and f["case_id"] == case_id)]
-    return jsonify({"success": True, "message": "Evidence file removed (Demo Mode)"})
+    return jsonify({"success": True, "message": "Evidence file removed"})
 
 
 @app.route("/api/cases/<int:case_id>/evidence/item/<string:ev_type>/<int:item_id>", methods=["DELETE"])
+@login_required
 def remove_evidence_item(case_id, ev_type, item_id):
-    """Remove a specific IP log, URL, Email, or Chat item from a case."""
     table_map = {"ip_log": ("ip_logs", "log_id"), "url": ("suspicious_urls", "url_id"), "email": ("phishing_emails", "email_id"), "chat": ("chat_records", "chat_id")}
     if ev_type not in table_map:
         return jsonify({"error": "Invalid item type"}), 400
@@ -422,7 +634,6 @@ def remove_evidence_item(case_id, ev_type, item_id):
         except Exception as e:
             return jsonify({"error": str(e)}), 500
 
-    # Demo mode deletion
     global _demo_ip_logs, _demo_urls, _demo_emails, _demo_chats
     if ev_type == "ip_log": _demo_ip_logs = [i for i in _demo_ip_logs if not (i["log_id"] == item_id and i["case_id"] == case_id)]
     elif ev_type == "url": _demo_urls = [u for u in _demo_urls if not (u["url_id"] == item_id and u["case_id"] == case_id)]
@@ -433,6 +644,7 @@ def remove_evidence_item(case_id, ev_type, item_id):
 
 
 @app.route("/api/cases/<int:case_id>/evidence", methods=["POST"])
+@login_required
 def add_evidence_record(case_id):
     data = request.get_json(force=True) or {}
     ev_type = data.get("evidence_type")
@@ -482,8 +694,8 @@ def add_evidence_record(case_id):
 # IN-CONTEXT CASE SUMMARY & AI ASSISTANT ENDPOINTS
 # -------------------------------------------------------------------
 @app.route("/api/cases/<int:case_id>/summarize", methods=["POST"])
+@login_required
 def summarize_case_file(case_id):
-    """Compiles all evidence in a case file and generates an Ollama summary at the bottom of the case file."""
     conn = get_db_connection()
     report_lines = [f"CASE FILE REPORT #{case_id}", "=" * 50]
 
@@ -546,6 +758,7 @@ def ip_lookup(ip):
 
 
 @app.route("/api/ai/predict", methods=["POST"])
+@login_required
 def ai_predict_phishing():
     data = request.get_json(force=True) or {}
     text = data.get("text", "").strip()
@@ -561,6 +774,7 @@ def ai_predict_phishing():
 
 
 @app.route("/api/ai/threat-score", methods=["POST"])
+@login_required
 def ai_threat_score():
     try:
         from threat_predictor import ThreatPredictor

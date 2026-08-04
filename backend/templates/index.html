@@ -144,6 +144,16 @@
     70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
     100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
   }
+
+  /* Lock Screen Glass Card */
+  .lock-screen-card {
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    max-width: 420px;
+    margin: 80px auto;
+  }
 </style>
 </head>
 
@@ -161,16 +171,55 @@
     <div class="d-flex align-items-center gap-3">
       <div class="d-none d-md-flex align-items-center gap-2 small text-secondary me-2">
         <span class="pulse-dot"></span>
-        <span id="dbStatusBadge" class="badge bg-dark border border-secondary text-info">Checking System...</span>
+        <span id="dbStatusBadge" class="badge bg-dark border border-secondary text-info">System Active</span>
       </div>
-      <button class="btn btn-cyan" data-bs-toggle="modal" data-bs-target="#newCaseModal">
+
+      <!-- User Profile & Auth Status Bar -->
+      <div id="userAuthBar">
+        <button class="btn btn-cyan btn-sm" onclick="showLoginScreen()">
+          <i class="bi bi-person-lock me-1"></i> Investigator Login
+        </button>
+      </div>
+
+      <button id="navNewCaseBtn" class="btn btn-cyan d-none" data-bs-toggle="modal" data-bs-target="#newCaseModal">
         <i class="bi bi-plus-lg me-1"></i> Register New Case
       </button>
     </div>
   </div>
 </nav>
 
-<div class="container-fluid px-4 mt-4 mb-5">
+<!-- ================================================================= -->
+<!-- LOCK SCREEN / LOGIN PORTAL (WHEN NOT LOGGED IN) -->
+<!-- ================================================================= -->
+<div id="lockScreenContainer" class="container">
+  <div class="lock-screen-card p-4 p-md-5">
+    <div class="text-center mb-4">
+      <i class="bi bi-shield-lock-fill text-info display-4 d-block mb-2"></i>
+      <h3 class="text-white brand-font">Restricted Access</h3>
+      <p class="text-secondary small">Authorized Cybercrime Unit Officers & Analysts Only</p>
+    </div>
+
+    <div id="loginAlert"></div>
+
+    <form onsubmit="handleLogin(event)">
+      <div class="mb-3">
+        <label class="form-label text-secondary small fw-semibold">Investigator Username</label>
+        <input type="text" id="loginUsername" class="form-control-custom w-100" placeholder="Enter username" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label text-secondary small fw-semibold">Password</label>
+        <input type="password" id="loginPassword" class="form-control-custom w-100" placeholder="Enter password" required>
+      </div>
+
+      <button type="submit" class="btn btn-cyan w-100 py-3"><i class="bi bi-box-arrow-in-right me-2"></i>Authenticate & Access Platform</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================================================================= -->
+<!-- SECURED MAIN APPLICATION CONTAINER (ONLY SHOWN WHEN LOGGED IN) -->
+<!-- ================================================================= -->
+<div id="appWorkspaceContainer" class="container-fluid px-4 mt-4 mb-5 d-none">
 
   <!-- Navigation Tabs -->
   <ul class="nav custom-tabs mb-4" id="mainTab" role="tablist">
@@ -205,7 +254,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
           <div>
             <h4 class="mb-1 text-white"><i class="bi bi-folder-symlink me-2 text-info"></i>Cybercrime Case Directory</h4>
-            <p class="text-secondary small mb-0">Select any case to open file dossier, manage evidence files, run inline AI diagnostics, or generate executive summaries.</p>
+            <p class="text-secondary small mb-0">Select any case to open file dossier, upload/remove evidence files (including <strong>Other</strong> category), run inline AI diagnostics, or assign investigators.</p>
           </div>
 
           <div class="d-flex align-items-center gap-2">
@@ -230,13 +279,14 @@
                 <th>Case ID</th>
                 <th>Case Name</th>
                 <th>Crime Type</th>
+                <th>Assigned Investigator</th>
                 <th>Status</th>
                 <th>Date Registered</th>
                 <th class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody id="casesTableBody">
-              <tr><td colspan="6" class="text-center text-info py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading investigation cases...</td></tr>
+              <tr><td colspan="7" class="text-center text-info py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading investigation cases...</td></tr>
             </tbody>
           </table>
         </div>
@@ -276,6 +326,8 @@
           <button class="btn btn-sm btn-outline-info" onclick="loadDbTable('suspicious_urls')">suspicious_urls</button>
           <button class="btn btn-sm btn-outline-light" onclick="loadDbTable('chat_records')">chat_records</button>
           <button class="btn btn-sm btn-outline-success" onclick="loadDbTable('evidence')">evidence</button>
+          <button class="btn btn-sm btn-outline-warning" onclick="loadDbTable('case_summaries')">case_summaries</button>
+          <button class="btn btn-sm btn-outline-info" onclick="loadDbTable('predictions')">predictions</button>
         </div>
         <div id="vaultTableContainer"></div>
       </div>
@@ -285,7 +337,7 @@
 </div>
 
 <!-- ================================================================= -->
-<!-- MODAL: REGISTER NEW CASE -->
+<!-- MODAL: REGISTER NEW CASE (WITH ASSIGNED INVESTIGATOR) -->
 <!-- ================================================================= -->
 <div class="modal fade" id="newCaseModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
@@ -307,6 +359,14 @@
             <option value="Identity Theft & OTP Fraud">Identity Theft & OTP Fraud</option>
             <option value="Data Exfiltration">Data Exfiltration</option>
             <option value="Unlawful Access / Hacking">Unlawful Access / Hacking</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-secondary small">Assign Investigator</label>
+          <select id="newCaseAssignee" class="form-select-custom w-100">
+            <option value="Chief Hardik">Chief Hardik (Head of Unit)</option>
+            <option value="Detective Amit">Detective Amit (Senior Investigator)</option>
+            <option value="Analyst Rahul">Analyst Rahul (Forensics Specialist)</option>
           </select>
         </div>
         <div class="mb-3">
@@ -338,12 +398,12 @@
             <h5 class="modal-title text-white mb-0" id="dossierTitle">Case File Dossier</h5>
             <div class="d-flex align-items-center gap-2 mt-1">
               <span id="dossierStatusBadge" class="badge"></span>
+              <span id="dossierAssigneeBadge" class="badge bg-primary"></span>
               <span id="dossierCrimeType" class="text-secondary small"></span>
             </div>
           </div>
         </div>
         
-        <!-- Header Actions -->
         <div class="d-flex align-items-center gap-2">
           <button class="btn btn-sm btn-outline-purple" style="color:#a78bfa; border-color:#a78bfa;" onclick="runDossierThreatScore()"><i class="bi bi-activity me-1"></i> Calculate Case Threat Score</button>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -429,11 +489,89 @@
 <script>
 let globalCases = [];
 let currentDossierCaseId = null;
+let currentUser = null;
 
 document.addEventListener("DOMContentLoaded", function() {
+  checkAuthStatus();
   checkDbStatus();
-  loadCases();
 });
+
+async function checkAuthStatus() {
+  try {
+    let resp = await fetch("/api/auth/me");
+    let data = await resp.json();
+    let authBar = document.getElementById("userAuthBar");
+    let lockScreen = document.getElementById("lockScreenContainer");
+    let appWorkspace = document.getElementById("appWorkspaceContainer");
+    let newCaseBtn = document.getElementById("navNewCaseBtn");
+
+    if (data.authenticated) {
+      currentUser = data.user;
+      lockScreen.classList.add("d-none");
+      appWorkspace.classList.remove("d-none");
+      newCaseBtn.classList.remove("d-none");
+
+      let headBadge = currentUser.is_head ? '<span class="badge bg-warning text-dark me-1"><i class="bi bi-star-fill"></i> Head of Unit</span>' : '';
+
+      authBar.innerHTML = `
+        <div class="d-flex align-items-center gap-2">
+          ${headBadge}
+          <span class="badge bg-primary px-3 py-2"><i class="bi bi-person-badge me-1"></i> ${currentUser.name} (${currentUser.badge_id})</span>
+          <button class="btn btn-sm btn-outline-danger" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </div>
+      `;
+
+      loadCases();
+    } else {
+      currentUser = null;
+      lockScreen.classList.remove("d-none");
+      appWorkspace.classList.add("d-none");
+      newCaseBtn.classList.add("d-none");
+
+      authBar.innerHTML = `
+        <button class="btn btn-cyan btn-sm" onclick="showLoginScreen()">
+          <i class="bi bi-person-lock me-1"></i> Investigator Login
+        </button>
+      `;
+    }
+  } catch (err) {}
+}
+
+function showLoginScreen() {
+  document.getElementById("lockScreenContainer").classList.remove("d-none");
+  document.getElementById("appWorkspaceContainer").classList.add("d-none");
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+  let username = document.getElementById("loginUsername").value.trim();
+  let password = document.getElementById("loginPassword").value.trim();
+  let alertSlot = document.getElementById("loginAlert");
+
+  try {
+    let resp = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: username, password: password })
+    });
+    let data = await resp.json();
+    if (!data.success) throw new Error(data.error);
+
+    document.getElementById("loginUsername").value = "";
+    document.getElementById("loginPassword").value = "";
+    alertSlot.innerHTML = "";
+    checkAuthStatus();
+  } catch (err) {
+    alertSlot.innerHTML = `<div class="alert alert-danger py-2 mb-3">${err.message}</div>`;
+  }
+}
+
+async function handleLogout() {
+  try {
+    await fetch("/api/auth/logout", { method: "POST" });
+    checkAuthStatus();
+  } catch (err) {}
+}
 
 async function checkDbStatus() {
   try {
@@ -452,34 +590,40 @@ async function checkDbStatus() {
 
 async function loadCases() {
   let tbody = document.getElementById("casesTableBody");
-  tbody.innerHTML = '<tr><td colspan="6" class="text-center text-info py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading investigation cases...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="7" class="text-center text-info py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading investigation cases...</td></tr>';
 
   try {
     let resp = await fetch("/api/cases");
+    if (resp.status === 401) {
+      checkAuthStatus();
+      return;
+    }
     let data = await resp.json();
     if (!data.success) throw new Error("Failed to load cases");
 
     globalCases = data.cases;
     renderCases(globalCases);
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Error loading cases: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Error loading cases: ${err.message}</td></tr>`;
   }
 }
 
 function renderCases(cases) {
   let tbody = document.getElementById("casesTableBody");
   if (!cases || cases.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary py-4">No cybercrime cases registered yet. Click "Register New Case" to create one.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-secondary py-4">No cybercrime cases registered yet. Click "Register New Case" to create one.</td></tr>';
     return;
   }
 
   tbody.innerHTML = cases.map(c => {
     let badgeClass = c.status === "Open" ? "badge-open" : c.status === "Under Investigation" ? "badge-investigation" : "badge-closed";
+    let assignedName = c.assigned_to || "Unassigned";
     return `
       <tr class="case-row">
         <td><strong class="text-info">#${c.case_id}</strong></td>
         <td><div class="fw-bold text-white">${c.case_name}</div></td>
         <td><span class="text-secondary">${c.crime_type}</span></td>
+        <td><span class="badge bg-dark border border-secondary text-info"><i class="bi bi-person me-1"></i>${assignedName}</span></td>
         <td><span class="badge ${badgeClass}">${c.status}</span></td>
         <td><span class="text-secondary small">${c.created_date}</span></td>
         <td class="text-end">
@@ -496,7 +640,7 @@ function filterCases() {
   let query = document.getElementById("caseSearchInput").value.toLowerCase();
   let status = document.getElementById("caseStatusFilter").value;
   let filtered = globalCases.filter(c => {
-    let matchesSearch = c.case_name.toLowerCase().includes(query) || c.crime_type.toLowerCase().includes(query);
+    let matchesSearch = c.case_name.toLowerCase().includes(query) || c.crime_type.toLowerCase().includes(query) || (c.assigned_to || '').toLowerCase().includes(query);
     let matchesStatus = status === "ALL" || c.status === status;
     return matchesSearch && matchesStatus;
   });
@@ -506,6 +650,7 @@ function filterCases() {
 async function saveNewCase() {
   let name = document.getElementById("newCaseName").value.trim();
   let type = document.getElementById("newCaseType").value;
+  let assignee = document.getElementById("newCaseAssignee").value;
   let status = document.getElementById("newCaseStatus").value;
   if (!name) return alert("Please enter Case Name");
 
@@ -513,7 +658,7 @@ async function saveNewCase() {
     let resp = await fetch("/api/cases", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ case_name: name, crime_type: type, status: status })
+      body: JSON.stringify({ case_name: name, crime_type: type, assigned_to: assignee, status: status })
     });
     let data = await resp.json();
     if (!data.success) throw new Error(data.error);
@@ -575,11 +720,11 @@ async function openCaseDossier(caseId) {
     let c = data.case;
     document.getElementById("dossierTitle").textContent = `Case #${c.case_id}: ${c.case_name}`;
     document.getElementById("dossierCrimeType").textContent = `[${c.crime_type}] — Registered: ${c.created_date}`;
+    document.getElementById("dossierAssigneeBadge").textContent = `Assigned: ${c.assigned_to || 'Unassigned'}`;
     let badgeClass = c.status === "Open" ? "badge-open" : c.status === "Under Investigation" ? "badge-investigation" : "badge-closed";
     document.getElementById("dossierStatusBadge").className = `badge ${badgeClass}`;
     document.getElementById("dossierStatusBadge").textContent = c.status;
 
-    // Build Attached Evidence Files Section
     let filesHtml = (data.evidence_files || []).map(f => `
       <tr id="ev-file-${f.evidence_id}">
         <td><i class="bi bi-file-earmark-code me-2 text-info"></i><strong>${f.file_name}</strong></td>
@@ -592,7 +737,6 @@ async function openCaseDossier(caseId) {
       </tr>
     `).join("");
 
-    // Build IP Access Logs with INLINE Threat Intel Trigger
     let ipRows = (data.ip_logs || []).map(i => `
       <tr id="ev-ip-${i.log_id}">
         <td><strong class="text-white">${i.ip_address}</strong></td>
@@ -608,7 +752,6 @@ async function openCaseDossier(caseId) {
       </tr>
     `).join("");
 
-    // Build Suspicious URLs with INLINE BERT AI Classifier Trigger
     let urlRows = (data.suspicious_urls || []).map(u => `
       <tr id="ev-url-${u.url_id}">
         <td><a href="${u.url}" target="_blank" class="text-info font-monospace">${u.url}</a></td>
@@ -623,7 +766,6 @@ async function openCaseDossier(caseId) {
       </tr>
     `).join("");
 
-    // Build Phishing Emails
     let emailRows = (data.phishing_emails || []).map(e => `
       <tr id="ev-email-${e.email_id}">
         <td>${e.sender_email}</td>
@@ -638,26 +780,24 @@ async function openCaseDossier(caseId) {
       </tr>
     `).join("");
 
-    // Summary Section at Case File Bottom
     let summaryContent = data.summary 
       ? `<div class="p-3 border rounded border-info bg-dark"><p class="text-white mb-0">"${data.summary.summary}"</p></div>`
       : `<div class="text-secondary small">No summary generated for this case yet. Click 'Summarize Case File' below.</div>`;
 
     body.innerHTML = `
-      <!-- Inline Case Threat Score Banner Slot -->
       <div id="dossierThreatScoreSlot" class="mb-3"></div>
 
-      <!-- 1. ATTACHED EVIDENCE FILES (Upload & Remove Files Feature) -->
       <div class="card p-3 mb-4 border-secondary bg-dark">
         <div class="d-flex align-items-center justify-content-between mb-3">
           <h6 class="text-info mb-0"><i class="bi bi-paperclip me-2"></i>Attached Evidence Files & File Artifacts (${(data.evidence_files || []).length})</h6>
           <form id="uploadFileForm" class="d-flex align-items-center gap-2" onsubmit="uploadCaseFile(event, ${c.case_id})">
             <input type="file" id="caseFileInput" class="form-control form-control-sm form-control-custom" required>
             <select id="caseFileType" class="form-select form-select-sm form-select-custom">
-              <option value="Document / Log Dump">Log Dump</option>
+              <option value="Log Dump">Log Dump</option>
               <option value="Email Dump">Email Dump</option>
               <option value="Packet Capture">PCAP</option>
               <option value="Screenshot / Image">Image</option>
+              <option value="Other">Other</option>
             </select>
             <button type="submit" class="btn btn-sm btn-cyan"><i class="bi bi-upload me-1"></i> Upload File</button>
           </form>
@@ -666,16 +806,14 @@ async function openCaseDossier(caseId) {
         ${filesHtml ? `
           <div class="table-responsive">
             <table class="table table-dark table-sm border-secondary align-middle">
-              <thead class="text-secondary small text-uppercase"><tr><th>File Name</th><th>Category</th><th>SHA256 Hash</th><th>Upload Date</th><th class="text-end">Action</th></tr></thead>
+              <thead class="text-secondary small text-uppercase"><tr><th>File Name</th><th>Category Tag</th><th>SHA256 Hash</th><th>Upload Date</th><th class="text-end">Action</th></tr></thead>
               <tbody>${filesHtml}</tbody>
             </table>
           </div>
-        ` : '<div class="text-secondary small py-2">No evidence files uploaded to this case yet. Use the upload bar above to attach files.</div>'}
+        ` : '<div class="text-secondary small py-2">No evidence files uploaded to this case yet.</div>'}
       </div>
 
-      <!-- 2. EVIDENCE DATA SECTIONS WITH IN-CONTEXT AI -->
       <div class="row g-3 mb-4">
-        <!-- IP Logs -->
         <div class="col-12">
           <div class="card p-3 border-secondary bg-dark">
             <div class="d-flex align-items-center justify-content-between mb-3">
@@ -693,7 +831,6 @@ async function openCaseDossier(caseId) {
           </div>
         </div>
 
-        <!-- Suspicious URLs -->
         <div class="col-12">
           <div class="card p-3 border-secondary bg-dark">
             <div class="d-flex align-items-center justify-content-between mb-3">
@@ -711,7 +848,6 @@ async function openCaseDossier(caseId) {
           </div>
         </div>
 
-        <!-- Phishing Emails -->
         <div class="col-12">
           <div class="card p-3 border-secondary bg-dark">
             <h6 class="text-danger mb-3"><i class="bi bi-envelope me-2"></i>Captured Phishing Emails (${(data.phishing_emails || []).length})</h6>
@@ -727,7 +863,6 @@ async function openCaseDossier(caseId) {
         </div>
       </div>
 
-      <!-- 3. CASE SUMMARIZER AT CASE FILE BOTTOM -->
       <div class="card p-3 border-info bg-dark mt-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
           <div>
@@ -745,7 +880,6 @@ async function openCaseDossier(caseId) {
   }
 }
 
-// --- FILE UPLOAD & REMOVAL HANDLERS ---
 async function uploadCaseFile(event, caseId) {
   event.preventDefault();
   let fileInput = document.getElementById("caseFileInput");
@@ -791,7 +925,6 @@ async function removeEvidenceItem(caseId, evType, itemId) {
   }
 }
 
-// --- IN-CONTEXT AI INLINE DIAGNOSTICS ---
 async function runInlineIpIntel(logId, ipAddress) {
   let slot = document.getElementById(`ip-intel-slot-${logId}`);
   slot.innerHTML = '<div class="spinner-border spinner-border-sm text-info"></div> Querying APIs...';
@@ -799,8 +932,6 @@ async function runInlineIpIntel(logId, ipAddress) {
   try {
     let resp = await fetch("/ip/" + encodeURIComponent(ipAddress));
     let data = await resp.json();
-
-    let vtRep = data.VirusTotal.Reputation;
     let vtMal = data.VirusTotal.Malicious;
     let abuseScore = data.AbuseIPDB["Abuse Score"];
 
@@ -860,7 +991,7 @@ async function runInlineBertEmail(emailId, text) {
 async function runDossierThreatScore() {
   if (!currentDossierCaseId) return;
   let slot = document.getElementById("dossierThreatScoreSlot");
-  slot.innerHTML = '<div class="alert alert-info py-2 mb-3"><div class="spinner-border spinner-border-sm me-2"></div> Running IsolationForest threat predictor on case activity logs...</div>';
+  slot.innerHTML = '<div class="alert alert-info py-2 mb-3"><div class="spinner-border spinner-border-sm me-2"></div> Running IsolationForest threat predictor...</div>';
 
   try {
     let resp = await fetch("/api/ai/threat-score", {
@@ -890,7 +1021,7 @@ async function runDossierThreatScore() {
       </div>
     `;
   } catch (err) {
-    slot.innerHTML = `<div class="alert alert-danger py-2 mb-3">Error running threat score: ${err.message}</div>`;
+    slot.innerHTML = `<div class="alert alert-danger py-2 mb-3">Error: ${err.message}</div>`;
   }
 }
 
@@ -998,7 +1129,10 @@ async function loadDbTable(tbl) {
   container.innerHTML = '<div class="text-info py-3"><div class="spinner-border spinner-border-sm me-2"></div> Fetching table ' + tbl + '...</div>';
   try {
     let r = await fetch("/api/db/vault/" + tbl);
-    let d = await r.json();
+    let d;
+    try { d = await r.json(); }
+    catch (e) { container.innerHTML = `<div class="alert alert-danger">Server returned a non-JSON response (HTTP ${r.status}). The database vault API endpoint may be unavailable.</div>`; return; }
+    if (!r.ok || !d.success) { container.innerHTML = `<div class="alert alert-danger">Error: ${d.error || ("HTTP " + r.status)}</div>`; return; }
     if (!d.rows || d.rows.length === 0) { container.innerHTML = `<div class="alert alert-info">Table ${tbl} is empty.</div>`; return; }
     let headers = Object.keys(d.rows[0]);
     let cols = headers.map(h => `<th>${h}</th>`).join("");

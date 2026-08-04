@@ -1,5 +1,24 @@
+# Local environment & secrets (never commit real credentials)
+.env
 backend/.env
-backend/venv/
+ai_module/.env
+.env.local
+
+# Evidence uploads (may contain case data)
+uploads/
+
+# Python
 __pycache__/
 *.pyc
+*.pyo
+
+# Virtual environments
+venv/
+backend/venv/
+ai_module/venv/
+
+# IDE / OS
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db
